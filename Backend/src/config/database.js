@@ -1,15 +1,34 @@
+
 import mongoose from "mongoose";
 import config from "./config.js";
 
+let connectionPromise = null;
+
 const connectDB = async () => {
-  try {
-    await mongoose.connect(config.MONGO_URI);
-    console.log("✅ Connected to MongoDB");
-  } catch (err) {
-    console.error("❌ Database connection failed:");
-    console.error(err);
-    process.exit(1);
-  }
+    // Reuse an existing connection
+    if (mongoose.connection.readyState === 1) {
+        return mongoose.connection;
+    }
+
+    // Avoid multiple simultaneous connection attempts
+    if (!connectionPromise) {
+        connectionPromise = mongoose.connect(config.MONGO_URI, {
+            serverSelectionTimeoutMS: 10000,
+        })
+        .then((mongooseInstance) => {
+            console.log("✅ Connected to MongoDB");
+            return mongooseInstance.connection;
+        })
+        .catch((error) => {
+            console.error("❌ Database connection failed:", error.message);
+            throw error;
+        })
+        .finally(() => {
+            connectionPromise = null;
+        });
+    }
+
+    return connectionPromise;
 };
 
 export default connectDB;

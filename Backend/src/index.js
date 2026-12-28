@@ -1,8 +1,13 @@
+
 import "dotenv/config";
 import express from "express";
-import cors from "cors";   
+import cors from "cors";
 import morgan from "morgan";
 import cookieParser from "cookie-parser";
+
+import connectDB from "./config/database.js";
+import config from "./config/config.js";
+
 import authRouter from "./routes/user.route.js";
 import habitRouter from "./routes/habit.route.js";
 import goalRouter from "./routes/goal.route.js";
@@ -12,27 +17,46 @@ import focusRouter from "./routes/focus.route.js";
 import analyticsRouter from "./routes/analytics.route.js";
 import chatRouter from "./routes/chat.route.js";
 import taskRouter from "./routes/task.route.js";
-import config from "./config/config.js";
 
 const app = express();
-const PORT = process.env.PORT || 5000;
 
 app.use(cors({
-  origin: config.FRONTEND_URL,
-  credentials: true,
+    origin: config.FRONTEND_URL,
+    credentials: true,
 }));
+
 app.use(express.json());
 app.use(morgan("dev"));
 app.use(cookieParser());
 
+// Connect MongoDB before handling requests
+app.use(async (req, res, next) => {
+    try {
+        await connectDB();
+        next();
+    } catch (error) {
+        console.error("Database unavailable:", error.message);
+
+        res.status(503).json({
+            message: "Database connection unavailable",
+        });
+    }
+});
+
 app.get("/health", (_req, res) => {
-  res.json({ status: "ok", message: "GrowthOS API is running" });
+    res.json({
+        status: "ok",
+        message: "GrowthOS API is running",
+    });
 });
 
 app.get("/api", (_req, res) => {
-  res.json({ message: "Welcome to GrowthOS API" });
+    res.json({
+        message: "Welcome to GrowthOS API",
+    });
 });
 
+// API routes
 app.use("/api/auth", authRouter);
 app.use("/api/habits", habitRouter);
 app.use("/api/goals", goalRouter);
@@ -44,7 +68,9 @@ app.use("/api/ai", chatRouter);
 app.use("/api/tasks", taskRouter);
 
 app.use((_req, res) => {
-  res.status(404).json({ error: "Not found" });
+    res.status(404).json({
+        error: "Not found",
+    });
 });
 
-export default app; 
+export default app;
