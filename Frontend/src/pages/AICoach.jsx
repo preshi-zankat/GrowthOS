@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  BarChart3, BookOpen, CalendarCheck, Check, Copy, Eraser, Flame, History, Search,
-  SendHorizontal, Sparkles, Trash2,
+  BarChart3, BookOpen, CalendarCheck, Check, Copy, Flame, Search,
+  ArrowLeft, ArrowUp, PanelLeft, SquarePen, Sparkles, Timer, Trash2,
 } from "lucide-react";
+import { Link } from "react-router-dom";
+import { clock, useFocusTimer } from "../context/focusStore.js";
 import { useResource } from "../hooks/useResource.js";
 import { getChats, askCoach, deleteChat } from "../services/Chatservice.js";
 import { useAuth } from "../context/AuthContext.jsx";
@@ -110,6 +112,8 @@ export default function AICoach() {
   const visible = chats.filter((c) => !cleared.includes(c._id));
   const listRef = useRef(null);
   const inputRef = useRef(null);
+  const [sidebar, setSidebar] = useState(() => readStore("coach-sidebar") !== "closed");
+  const timer = useFocusTimer();
 
   // Show the start of a new answer rather than its last line.
   useEffect(() => {
@@ -197,6 +201,19 @@ export default function AICoach() {
     setTimeout(() => document.getElementById(`chat-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 0);
   }
 
+  function toggleSidebar() {
+    // Small screens show history in a pop-up, large screens in the side panel.
+    if (!window.matchMedia("(min-width: 1024px)").matches) return setHistoryOpen(true);
+    writeStore("coach-sidebar", sidebar ? "closed" : null);
+    setSidebar(!sidebar);
+  }
+
+  function newChat() {
+    clearScreen();
+    setHistoryOpen(false);
+    inputRef.current?.focus();
+  }
+
   function onKeyDown(e) {
     // Enter sends, Shift+Enter adds a line. Skip while an IME is composing (e.g. Hindi typing).
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -205,131 +222,139 @@ export default function AICoach() {
     }
   }
 
-  const question = "ml-auto w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-lg rounded-br-none bg-accent px-4 py-2.5 text-sm text-on-accent";
+  const question = "ml-auto w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-3xl bg-subtle px-5 py-3 text-base leading-7 sm:text-sm sm:leading-6";
   const empty = visible.length === 0 && !pending;
+  const newChatButton = (
+    <button type="button" onClick={newChat} disabled={Boolean(pending)} className="btn-outline mb-3 w-full justify-start">
+      <SquarePen size={16} /> New chat
+    </button>
+  );
+
+  const composer = (
+    <div className="mx-auto w-full max-w-3xl space-y-2">
+      <ErrorNote message={problem} />
+      <form
+        onSubmit={(e) => { e.preventDefault(); send(input); }}
+        className="flex items-end gap-2 rounded-[1.75rem] border border-line bg-surface p-2 pl-4 shadow-lg focus-within:border-accent"
+      >
+        <textarea
+          ref={inputRef}
+          rows={1}
+          aria-label="Your question"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={onKeyDown}
+          placeholder="Ask your coach anything..."
+          className="min-w-0 flex-1 resize-none bg-transparent py-2 text-base outline-none placeholder:text-muted"
+        />
+        <button type="submit" aria-label="Send" disabled={Boolean(pending) || !input.trim()} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent hover:bg-accent-hover disabled:opacity-40">
+          <ArrowUp size={20} />
+        </button>
+      </form>
+      <p className="text-center text-xs text-muted">
+        Your recent habits, goals and journal entries are sent to Google Gemini. AI replies can be wrong.
+      </p>
+    </div>
+  );
 
   return (
-    <div className="space-y-3">
-      <ErrorNote message={error} onRetry={reload} />
-
-      <div className="card flex h-[calc(100dvh-13rem)] min-h-[28rem] overflow-hidden lg:h-[calc(100dvh-12rem)]">
-        <aside className="hidden w-72 shrink-0 flex-col border-r border-line p-3 lg:flex">
-          <h2 className="mb-3 px-1 text-sm font-semibold">History</h2>
+    <div className="fixed inset-0 z-40 flex bg-bg">
+      {sidebar && (
+        <aside className="hidden w-72 shrink-0 flex-col border-r border-line bg-surface p-3 lg:flex">
+          <Link to="/dashboard" className="mb-3 flex items-center gap-2 rounded px-3 py-2 text-sm font-semibold hover:bg-subtle">
+            <ArrowLeft size={16} /> Back to GrowthOS
+          </Link>
+          {newChatButton}
           <HistoryList chats={chats} onPick={jumpTo} onDeleteAll={() => setConfirmAll(true)} />
         </aside>
+      )}
 
-        <section className="flex min-w-0 flex-1 flex-col">
-          <header className="flex items-center gap-3 border-b border-line px-4 py-3">
-            <Avatar />
-            <div className="min-w-0 flex-1">
-              <h1 className="font-semibold">AI Coach</h1>
-              <p className="truncate text-xs text-muted">{pending ? "Thinking..." : "Ask about your habits, goals or journal"}</p>
+      <section className="flex min-w-0 flex-1 flex-col">
+        <header className="flex items-center gap-2 px-3 py-2 sm:px-4">
+          <Link to="/dashboard" aria-label="Back to GrowthOS" className={`icon-btn ${sidebar ? "lg:hidden" : ""}`}>
+            <ArrowLeft size={18} />
+          </Link>
+          <button type="button" onClick={toggleSidebar} aria-label="History" title="History" className="icon-btn">
+            <PanelLeft size={18} />
+          </button>
+          <h1 className="min-w-0 flex-1 truncate px-1 font-semibold">AI Coach</h1>
+          {(timer.status !== "idle" || timer.finished) && (
+            <Link to="/focus" className="chip flex items-center gap-1 normal-case tabular-nums">
+              <Timer size={14} /> {timer.finished ? "Done" : clock(timer.left)}
+            </Link>
+          )}
+          <button type="button" onClick={newChat} disabled={Boolean(pending) || !visible.length} aria-label="New chat" title="New chat" className="icon-btn">
+            <SquarePen size={18} />
+          </button>
+        </header>
+
+        <ErrorNote message={error} onRetry={reload} />
+
+        {empty ? (
+          <div className="flex-1 overflow-y-auto">
+            <div className="flex min-h-full flex-col items-center justify-center gap-6 p-4">
+              <div className="text-center">
+                <h2 className="text-2xl font-bold sm:text-3xl">How can I help today{user?.username ? `, ${user.username}` : ""}?</h2>
+              </div>
+              {composer}
+              <div className="flex max-w-3xl flex-wrap justify-center gap-2">
+                {prompts.map(({ icon: Icon, title, text }) => (
+                  <button type="button" key={title} onClick={() => send(text)} className="flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-sm hover:border-accent">
+                    <Icon size={16} className="text-accent" /> {title}
+                  </button>
+                ))}
+              </div>
             </div>
-            {visible.length > 0 && (
-              <button type="button" onClick={clearScreen} disabled={Boolean(pending)} className="btn-outline">
-                <Eraser size={16} /> <span className="hidden sm:inline">Clear chat</span><span className="sm:hidden">Clear</span>
-              </button>
-            )}
-            <button type="button" onClick={() => setHistoryOpen(true)} aria-label="History" className="icon-btn lg:hidden">
-              <History size={18} />
-            </button>
-          </header>
+          </div>
+        ) : (
+          <>
+            <div ref={listRef} aria-live="polite" className="relative flex-1 overflow-y-auto">
+              <div className="mx-auto max-w-3xl space-y-8 px-4 py-6">
+                {visible.map((chat) => (
+                  <article key={chat._id} id={`chat-${chat._id}`} data-chat className="space-y-6">
+                    <p className={question}>{chat.question}</p>
+                    <div className="flex items-start gap-3">
+                      <Avatar />
+                      <div className="min-w-0 flex-1">
+                        <div className="pt-1 [&>div]:text-base [&>div]:leading-7 sm:[&>div]:text-[0.95rem]"><Reply text={chat.response} /></div>
+                        <div className="mt-2 flex items-center gap-1 text-xs text-muted">
+                          <button type="button" onClick={() => copy(chat)} className="flex items-center gap-1 rounded px-2 py-1.5 hover:bg-subtle">
+                            {copiedId === chat._id ? <Check size={13} /> : <Copy size={13} />}
+                            {copiedId === chat._id ? "Copied" : "Copy"}
+                          </button>
+                          <button type="button" onClick={() => setToDelete(chat)} className="flex items-center gap-1 rounded px-2 py-1.5 hover:bg-subtle">
+                            <Trash2 size={13} /> Delete
+                          </button>
+                          {chat.createdAt && <span className="ml-1">{shortDate(chat.createdAt)}</span>}
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+                ))}
 
-          <div ref={listRef} aria-live="polite" className="relative flex-1 overflow-y-auto bg-bg">
-            <div className="mx-auto min-h-full max-w-3xl space-y-6 p-4 sm:p-6">
-              {empty && (
-                <div className="py-4 text-center sm:py-10">
-                  <h2 className="text-2xl font-bold">How can I help today?</h2>
-                  <p className="mt-1 text-sm text-muted">Start with one of these or type your own question.</p>
-                  <div className="mt-6 grid gap-3 text-left sm:grid-cols-2">
-                    {prompts.map(({ icon: Icon, title, text }) => (
-                      <button type="button" key={title} onClick={() => send(text)} className="card p-4 text-left transition-colors hover:border-accent">
-                        <Icon size={20} className="text-accent" />
-                        <span className="mt-3 block text-sm font-semibold">{title}</span>
-                        <span className="mt-1 block text-sm text-muted">{text}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {visible.map((chat) => (
-                <article key={chat._id} id={`chat-${chat._id}`} data-chat className="space-y-4">
-                  <p className={question}>{chat.question}</p>
-                  <div className="flex items-start gap-3">
-                    <Avatar />
-                    <div className="min-w-0 flex-1">
-                      <div className="card rounded-lg rounded-tl-none p-4"><Reply text={chat.response} /></div>
-                      <div className="mt-1 flex items-center gap-1 text-xs text-muted">
-                        {chat.createdAt && <span className="mr-1">{shortDate(chat.createdAt)}</span>}
-                        <button type="button" onClick={() => copy(chat)} className="flex items-center gap-1 rounded px-2 py-1.5 hover:bg-subtle">
-                          {copiedId === chat._id ? <Check size={13} /> : <Copy size={13} />}
-                          {copiedId === chat._id ? "Copied" : "Copy"}
-                        </button>
-                        <button type="button" onClick={() => setToDelete(chat)} className="flex items-center gap-1 rounded px-2 py-1.5 hover:bg-subtle">
-                          <Trash2 size={13} /> Delete
-                        </button>
+                {pending && (
+                  <div className="space-y-6">
+                    <p className={question}>{pending}</p>
+                    <div className="flex items-center gap-3">
+                      <Avatar />
+                      <div className="flex gap-1.5" role="status" aria-label="Coach is thinking">
+                        {[0, 150, 300].map((delay) => (
+                          <span key={delay} className="h-2 w-2 animate-bounce rounded-full bg-accent" style={{ animationDelay: `${delay}ms` }} />
+                        ))}
                       </div>
                     </div>
                   </div>
-                </article>
-              ))}
-
-              {pending && (
-                <div className="space-y-4">
-                  <p className={question}>{pending}</p>
-                  <div className="flex items-center gap-3">
-                    <Avatar />
-                    <div className="card flex gap-1.5 p-4" role="status" aria-label="Coach is thinking">
-                      {[0, 150, 300].map((delay) => (
-                        <span key={delay} className="h-2 w-2 animate-bounce rounded-full bg-accent" style={{ animationDelay: `${delay}ms` }} />
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              )}
+                )}
+              </div>
             </div>
-          </div>
-
-          <div className="border-t border-line p-3">
-            <div className="mx-auto max-w-3xl space-y-2">
-              <ErrorNote message={problem} />
-              {!empty && (
-                <div className="flex gap-2 overflow-x-auto">
-                  {prompts.map(({ title, text }) => (
-                    <button type="button" key={title} disabled={Boolean(pending)} onClick={() => send(text)} className="chip shrink-0 normal-case">{title}</button>
-                  ))}
-                </div>
-              )}
-              <form
-                onSubmit={(e) => { e.preventDefault(); send(input); }}
-                className="flex items-end gap-2 rounded-lg border border-line bg-surface p-2 focus-within:border-accent"
-              >
-                <textarea
-                  ref={inputRef}
-                  rows={1}
-                  aria-label="Your question"
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  onKeyDown={onKeyDown}
-                  placeholder="Ask your coach..."
-                  className="min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-base outline-none placeholder:text-muted sm:text-sm"
-                />
-                <button type="submit" aria-label="Send" disabled={Boolean(pending) || !input.trim()} className="btn-primary">
-                  <SendHorizontal size={18} />
-                </button>
-              </form>
-              <p className="hidden text-center text-xs text-muted sm:block">
-                Your recent habits, goals and journal entries are sent to Google Gemini to answer. AI replies can be wrong.
-              </p>
-            </div>
-          </div>
-        </section>
-      </div>
+            <div className="px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-1">{composer}</div>
+          </>
+        )}
+      </section>
 
       {historyOpen && (
         <Modal title="History" onClose={() => setHistoryOpen(false)}>
-          <div className="flex max-h-[60dvh] flex-col"><HistoryList chats={chats} onPick={jumpTo} onDeleteAll={() => { setHistoryOpen(false); setConfirmAll(true); }} /></div>
+          <div className="flex max-h-[60dvh] flex-col">{newChatButton}<HistoryList chats={chats} onPick={jumpTo} onDeleteAll={() => { setHistoryOpen(false); setConfirmAll(true); }} /></div>
         </Modal>
       )}
       {confirmAll && (
