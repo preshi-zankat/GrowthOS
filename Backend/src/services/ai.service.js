@@ -1,6 +1,8 @@
-// services/ai.service.js
 
 import { ai } from "../utils/gemini.js";
+
+const delay = (ms) =>
+  new Promise((resolve) => setTimeout(resolve, ms));
 
 export async function generateAIResponse(
   question,
@@ -26,10 +28,35 @@ ${JSON.stringify(journals)}
 Give a personalized answer.
 `;
 
-  const response = await ai.models.generateContent({
-    model: "gemini-3.5-flash-lite",
-    contents: prompt,
-  });
+  const maxAttempts = 3;
 
-  return response.text;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      const response = await ai.models.generateContent({
+        model: "gemini-3.5-flash-lite",
+        contents: prompt,
+      });
+
+      return response.text;
+
+    } catch (error) {
+      const isTemporary =
+        error.status === 503 ||
+        error.status === 429 ||
+        error.status >= 500;
+
+      console.error(
+        `Gemini API attempt ${attempt} failed:`,
+        error.message
+      );
+
+      if (!isTemporary || attempt === maxAttempts) {
+        throw error;
+      }
+
+      await delay(attempt * 2000);
+    }
+  }
+
+  throw new Error("AI service is temporarily unavailable.");
 }
