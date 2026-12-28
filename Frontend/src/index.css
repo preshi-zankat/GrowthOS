@@ -1,0 +1,154 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/caveat";
+@import "@fontsource-variable/lora";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Clean Cobalt (light) */
+:root {
+  --bg: #f3f5f9;
+  --surface: #ffffff;
+  --subtle: #eef1f7;
+  --ink: #101828;
+  --muted: #5b6579;
+  --line: #dde2ec;
+  --accent: #1f4fe0;
+  --accent-hover: #183fba;
+  --on-accent: #ffffff;
+  --soft: #e8eefd;
+  --danger: #c4243b;
+}
+
+/* Nord Slate (dark) */
+:root.dark {
+  --bg: #2e3440;
+  --surface: #3b4252;
+  --subtle: #434c5e;
+  --ink: #eceff4;
+  --muted: #c0c9da;
+  --line: #4c566a;
+  --accent: #88c0d0;
+  --accent-hover: #9fd0de;
+  --on-accent: #1d222c;
+  --soft: #44566a;
+  --danger: #ffa3ad;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-subtle: var(--subtle);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-on-accent: var(--on-accent);
+  --color-soft: var(--soft);
+  --color-danger: var(--danger);
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-bg font-sans text-ink antialiased;
+  }
+  h1, h2, h3 {
+    letter-spacing: -0.015em;
+  }
+  button, a, summary {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+@utility btn {
+  @apply inline-flex min-h-10 items-center justify-center gap-2 rounded border border-transparent px-4 text-sm font-semibold transition-colors disabled:opacity-50;
+}
+
+@layer components {
+  .btn-primary {
+    @apply btn bg-accent text-on-accent hover:bg-accent-hover;
+  }
+  .btn-outline {
+    @apply btn border-line bg-surface text-ink hover:bg-subtle;
+  }
+  .icon-btn {
+    @apply inline-flex h-10 w-10 shrink-0 items-center justify-center rounded border border-line bg-surface text-muted transition-colors hover:bg-subtle hover:text-ink disabled:opacity-50;
+  }
+  .card {
+    @apply rounded border border-line bg-surface;
+  }
+  .input {
+    @apply w-full rounded border border-line bg-surface px-3 py-2.5 text-base text-ink outline-none placeholder:text-muted focus:border-accent sm:text-sm;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-ink;
+  }
+  .tag {
+    @apply inline-flex items-center rounded-sm bg-soft px-2 py-0.5 text-xs font-semibold capitalize text-ink;
+  }
+  .chip {
+    @apply rounded border border-line bg-surface px-3 py-1.5 text-sm font-medium capitalize text-muted transition-colors hover:text-ink;
+  }
+  .chip-on {
+    @apply border-accent bg-accent text-on-accent hover:text-on-accent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Journal notebook. --rule is the ruled-line spacing and must match the text line height. */
+.paper {
+  --rule: 2rem;
+  --paper: #ffffff;
+  --pen-line: rgb(31 79 224 / 0.18);
+  background-color: var(--paper);
+}
+.paper[data-tint="cream"] { --paper: #fdf6e3; }
+.paper[data-tint="mint"] { --paper: #eef8f1; }
+.paper[data-tint="rose"] { --paper: #fdf0f2; }
+.dark .paper { --paper: #3b4252; --pen-line: rgb(236 239 244 / 0.14); }
+.dark .paper[data-tint="cream"] { --paper: #433f38; }
+.dark .paper[data-tint="mint"] { --paper: #36453f; }
+.dark .paper[data-tint="rose"] { --paper: #463a42; }
+
+.paper-text {
+  line-height: var(--rule);
+  background-color: transparent;
+}
+.paper[data-style="ruled"] .paper-text {
+  background-image: repeating-linear-gradient(to bottom, transparent 0 calc(var(--rule) - 1px), var(--pen-line) calc(var(--rule) - 1px) var(--rule));
+}
+.paper[data-style="grid"] .paper-text {
+  background-image:
+    repeating-linear-gradient(to bottom, transparent 0 calc(var(--rule) - 1px), var(--pen-line) calc(var(--rule) - 1px) var(--rule)),
+    repeating-linear-gradient(to right, transparent 0 calc(var(--rule) - 1px), var(--pen-line) calc(var(--rule) - 1px) var(--rule));
+}
+.paper[data-style="dotted"] .paper-text {
+  background-image: radial-gradient(circle, var(--pen-line) 1.5px, transparent 2px);
+  background-size: var(--rule) var(--rule);
+}
+
+/* Accent colours chosen in Settings. Cobalt is the default above. */
+:root[data-accent="teal"] { --accent: #0f766e; --accent-hover: #0b5d57; --soft: #def2ef; }
+:root[data-accent="violet"] { --accent: #6d3fd9; --accent-hover: #5830b5; --soft: #eee8fd; }
+:root[data-accent="rose"] { --accent: #c0245a; --accent-hover: #9d1c49; --soft: #fce7ee; }
+:root[data-accent="orange"] { --accent: #b4470f; --accent-hover: #923909; --soft: #fcebe0; }
+:root.dark[data-accent="teal"] { --accent: #6fd3c3; --accent-hover: #8addd0; --soft: #3d5a5c; }
+:root.dark[data-accent="violet"] { --accent: #c0adf7; --accent-hover: #d0c2fa; --soft: #4e4a6b; }
+:root.dark[data-accent="rose"] { --accent: #f4a6c0; --accent-hover: #f7bbcf; --soft: #5c4655; }
+:root.dark[data-accent="orange"] { --accent: #f5b183; --accent-hover: #f8c4a0; --soft: #5b4c46; }
