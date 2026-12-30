@@ -27,7 +27,8 @@ export default function FocusProvider({ children }) {
   const key = `focus-timer:${user?.email}`;
   const unsavedKey = `focus-unsaved:${user?.email}`;
 
-  const [timer, setTimer] = useState(() => readStore(key) || idle(25));
+  // A refresh also clears the "session done" notice.
+  const [timer, setTimer] = useState(() => ({ ...(readStore(key) || idle(25)), finished: false }));
   const [now, setNow] = useState(() => Date.now());
   const [sound, setSoundState] = useState(() => readStore("focus-sound") || "off");
   const [saved, setSaved] = useState([]);
@@ -92,6 +93,17 @@ export default function FocusProvider({ children }) {
     return () => clearInterval(id);
   }, [timer, key, update, save, session]);
 
+  // The "session done" notice closes itself after it has been on screen for 8 seconds.
+  useEffect(() => {
+    if (!timer.finished) return undefined;
+    let seen = 0;
+    const id = setInterval(() => {
+      if (document.visibilityState === "visible") seen += 1;
+      if (seen >= 8) update({ ...timer, finished: false });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [timer, update]);
+
   // Keep several open tabs in step.
   useEffect(() => {
     const onStorage = (e) => {
@@ -125,6 +137,7 @@ export default function FocusProvider({ children }) {
     saved,
     unsaved: unsaved.length,
     retry,
+    dismiss: () => update({ ...timer, finished: false }),
     setSound: (next) => {
       writeStore("focus-sound", next);
       setSoundState(next);

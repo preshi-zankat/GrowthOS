@@ -1,4 +1,4 @@
-import { Pause, Play } from "lucide-react";
+import { Pause, Play, X } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { clock, useFocusTimer } from "../context/focusStore.js";
 
@@ -14,7 +14,11 @@ export default function MiniTimer() {
         <span className="text-sm text-muted">{timer.finished ? "Session done" : timer.phase === "break" ? "Break" : "Focus"}</span>
         <span className="font-bold tabular-nums">{timer.finished ? "Open" : clock(timer.left)}</span>
       </Link>
-      {!timer.finished && (
+      {timer.finished ? (
+        <button type="button" className="icon-btn" onClick={timer.dismiss} aria-label="Close notification">
+          <X size={16} />
+        </button>
+      ) : (
         <button type="button" className="icon-btn" onClick={timer.status === "running" ? timer.pause : timer.start} aria-label={timer.status === "running" ? "Pause timer" : "Resume timer"}>
           {timer.status === "running" ? <Pause size={16} /> : <Play size={16} />}
         </button>
