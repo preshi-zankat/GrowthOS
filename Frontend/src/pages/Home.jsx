@@ -1,6 +1,7 @@
 import { ArrowRight, BarChart3, BookOpen, Check, GraduationCap, ListChecks, Sparkles, Timer } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
+import { getAccessToken } from "../services/api.js";
 import Brand from "../components/Brand.jsx";
 import ThemeToggle from "../components/ThemeToggle.jsx";
 import { Progress } from "../components/ui.jsx";
@@ -21,8 +22,14 @@ const sample = [
 ];
 
 export default function Home() {
-  const { isAuthenticated, message } = useAuth();
-  const primary = isAuthenticated ? "/dashboard" : "/register";
+  const { isAuthenticated, loading, message } = useAuth();
+
+  // Signed-in users go straight to their dashboard.
+  if (isAuthenticated) return <Navigate to="/dashboard" replace />;
+  // A saved token means a returning user, so don't flash the sign-in buttons while checking it.
+  if (loading && getAccessToken()) {
+    return <div className="flex min-h-screen items-center justify-center text-muted">Opening your dashboard...</div>;
+  }
 
   return (
     <div className="min-h-screen">
@@ -31,14 +38,8 @@ export default function Home() {
           <Brand />
           <nav className="flex items-center gap-2">
             <ThemeToggle />
-            {isAuthenticated ? (
-              <Link to="/dashboard" className="btn-primary">Dashboard</Link>
-            ) : (
-              <>
-                <Link to="/login" className="btn-outline">Sign in</Link>
-                <Link to="/register" className="btn-primary hidden sm:inline-flex">Get started</Link>
-              </>
-            )}
+            <Link to="/login" className="btn-outline">Sign in</Link>
+            <Link to="/register" className="btn-primary hidden sm:inline-flex">Get started</Link>
           </nav>
         </div>
       </header>
@@ -55,10 +56,10 @@ export default function Home() {
               GrowthOS keeps your habits, goals, skills, journal and focus sessions in one workspace.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link to={primary} className="btn-primary min-h-12 px-6">
-                {isAuthenticated ? "Open dashboard" : "Create free account"} <ArrowRight size={16} />
+              <Link to="/register" className="btn-primary min-h-12 px-6">
+                Create free account <ArrowRight size={16} />
               </Link>
-              {!isAuthenticated && <Link to="/login" className="btn-outline min-h-12 px-6">I have an account</Link>}
+              <Link to="/login" className="btn-outline min-h-12 px-6">I have an account</Link>
             </div>
           </div>
 
