@@ -7,6 +7,7 @@ import { localKey } from "../utils/dates.js";
 import { Empty, ErrorNote, PageHeader, Progress } from "../components/ui.jsx";
 import TaskItem from "../components/TaskItem.jsx";
 import PageSkeleton from "../components/PageSkeleton.jsx";
+import DatePicker from "../components/DatePicker.jsx";
 
 const rank = { high: 0, medium: 1, low: 2 };
 const order = (a, b) =>
@@ -52,7 +53,7 @@ export default function Tasks() {
       <form onSubmit={add} className="card space-y-3 p-4">
         <input aria-label="New task" value={form.title} maxLength={200} onChange={(e) => set("title", e.target.value)} placeholder="What do you need to do?" className="input" />
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
-          <input aria-label="Date" type="date" required value={form.date} onChange={(e) => set("date", e.target.value)} className="input" />
+          <DatePicker label="Date" clearable={false} value={form.date} onChange={(date) => set("date", date)} />
           <input aria-label="Time (optional)" type="time" value={form.time} onChange={(e) => set("time", e.target.value)} className="input" />
           <select aria-label="Priority" value={form.priority} onChange={(e) => set("priority", e.target.value)} className="input">
             <option value="low">Low</option>

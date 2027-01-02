@@ -7,8 +7,16 @@ import { localKey, shortDate } from "../utils/dates.js";
 import { readStore, writeStore } from "../utils/storage.js";
 import { Confirm, ErrorNote, PageHeader } from "../components/ui.jsx";
 import PageSkeleton from "../components/PageSkeleton.jsx";
+import DatePicker from "../components/DatePicker.jsx";
 
-const moods = { happy: "😊", motivated: "🔥", neutral: "😐", stressed: "😣", reflective: "🤔", anxious: "😟" };
+const moods = {
+  happy: "😊", excited: "🤩", motivated: "🔥", confident: "😎", grateful: "🙏", loved: "🥰", calm: "😌", reflective: "🤔",
+  neutral: "😐", tired: "😴", bored: "🥱", confused: "😕", anxious: "😟", stressed: "😣", sad: "😢", angry: "😠",
+};
+const customFaces = ["✨", "🥳", "💪", "🌈", "🌧️", "🤯", "😇", "🤗", "😤", "🫠"];
+// Custom moods are stored as "emoji name", for example "🥳 party".
+const faceOf = (mood = "") => moods[mood] || mood.split(" ")[0];
+const nameOf = (mood = "") => (moods[mood] ? mood : mood.split(" ").slice(1).join(" ") || mood);
 const prompts = [
   "What went well today?",
   "What was difficult, and what did I learn?",
@@ -51,6 +59,9 @@ export default function Journal() {
   const [full, setFull] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const textRef = useRef(null);
+  const moodKey = `journal-moods:${user?.email}`;
+  const [myMoods, setMyMoods] = useState(() => readStore(moodKey) || []);
+  const [newMood, setNewMood] = useState(null);
 
   const font = fonts[look.font] || fonts.handwriting;
   const fontSize = font.sizes[Math.max(0, sizes.indexOf(look.size))];
@@ -172,6 +183,29 @@ export default function Journal() {
   const found = entries.filter((e) =>
     `${e.title} ${e.content} ${e.mood} ${(e.tags || []).join(" ")}`.toLowerCase().includes(needle)
   );
+  // Includes moods used on saved pages, so they also show up on another device.
+  const custom = [...new Set([...myMoods, ...entries.map((e) => e.mood), form.mood])].filter((m) => m && !moods[m]);
+  const removable = myMoods.includes(form.mood) && !entries.some((e) => e.mood === form.mood);
+
+  function saveMoods(list) {
+    setMyMoods(list);
+    writeStore(moodKey, list.length ? list : null);
+  }
+
+  function addMood() {
+    const name = newMood.name.trim().replace(/\s+/g, " ").toLowerCase();
+    if (!name) return;
+    const mood = moods[name] ? name : custom.find((m) => nameOf(m) === name) || `${newMood.face} ${name}`;
+    if (!moods[mood] && !myMoods.includes(mood)) saveMoods([...myMoods, mood]);
+    update({ mood });
+    setNewMood(null);
+  }
+
+  function removeMood() {
+    saveMoods(myMoods.filter((m) => m !== form.mood));
+    update({ mood: "reflective" });
+  }
+
   const words = form.content.trim() ? form.content.trim().split(/\s+/).length : 0;
 
   const picker = (label, key, options) => (
@@ -221,15 +255,49 @@ export default function Journal() {
             >
               <div className="border-l-2 border-[#dc4c64]/50 ml-4 px-3 pb-6 pt-5 sm:ml-12 sm:px-6">
                 <div className="flex flex-wrap items-center gap-3 font-sans">
-                  <input aria-label="Date" type="date" value={form.date} onChange={(e) => update({ date: e.target.value })} className="input w-auto bg-transparent py-1.5" />
-                  <div className="flex flex-wrap gap-1" role="group" aria-label="Mood">
-                    {Object.entries(moods).map(([mood, face]) => (
-                      <button type="button" key={mood} title={mood} aria-label={mood} aria-pressed={form.mood === mood} onClick={() => update({ mood })} className={`h-9 w-9 rounded text-lg ${form.mood === mood ? "bg-soft ring-2 ring-accent" : "opacity-60 hover:opacity-100"}`}>
-                        {face}
+                  <DatePicker label="Date" clearable={false} value={form.date} onChange={(date) => update({ date })} className="!w-auto bg-transparent py-1.5" />
+                </div>
+
+                <div className="mt-4 font-sans">
+                  <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Mood">
+                    {[...Object.keys(moods), ...custom].map((mood) => (
+                      <button type="button" key={mood} title={nameOf(mood)} aria-label={nameOf(mood)} aria-pressed={form.mood === mood} onClick={() => update({ mood })} className={`h-9 w-9 rounded text-lg ${form.mood === mood ? "bg-soft ring-2 ring-accent" : "opacity-60 hover:opacity-100"}`}>
+                        {faceOf(mood)}
                       </button>
                     ))}
+                    <button type="button" aria-expanded={Boolean(newMood)} onClick={() => setNewMood(newMood ? null : { face: customFaces[0], name: "" })} className="chip ml-1 flex items-center gap-1 normal-case">
+                      <Plus size={14} /> Custom
+                    </button>
                   </div>
-                  <span className="text-sm capitalize text-muted">Feeling {form.mood}</span>
+                  <p className="mt-2 text-sm text-muted">
+                    Feeling <span className="font-semibold capitalize">{nameOf(form.mood)}</span>
+                    {removable && <button type="button" onClick={removeMood} className="ml-3 text-danger underline">Remove this mood</button>}
+                  </p>
+
+                  {newMood && (
+                    <div className="card mt-2 space-y-3 p-3">
+                      <div className="flex flex-wrap gap-1" role="group" aria-label="Choose an emoji">
+                        {customFaces.map((face) => (
+                          <button type="button" key={face} aria-label={`Emoji ${face}`} aria-pressed={newMood.face === face} onClick={() => setNewMood({ ...newMood, face })} className={`h-9 w-9 rounded text-lg ${newMood.face === face ? "bg-soft ring-2 ring-accent" : ""}`}>
+                            {face}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="flex gap-2">
+                        <input
+                          autoFocus
+                          aria-label="Mood name"
+                          maxLength={20}
+                          value={newMood.name}
+                          onChange={(e) => setNewMood({ ...newMood, name: e.target.value })}
+                          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addMood(); } }}
+                          placeholder="Your mood, e.g. hopeful"
+                          className="input"
+                        />
+                        <button type="button" onClick={addMood} disabled={!newMood.name.trim()} className="btn-primary">Add</button>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <input
@@ -294,7 +362,7 @@ export default function Journal() {
                 <li key={entry._id}>
                   <button type="button" aria-current={openId === entry._id} onClick={() => open(entry)} className={`w-full px-4 py-3 text-left hover:bg-subtle ${openId === entry._id ? "bg-soft" : ""}`}>
                     <span className="flex items-center gap-2 text-sm font-semibold">
-                      <span aria-hidden="true">{moods[entry.mood]}</span>
+                      <span aria-hidden="true">{faceOf(entry.mood)}</span>
                       <span className="truncate">{entry.title || "Daily reflection"}</span>
                     </span>
                     <span className="mt-0.5 block text-xs text-muted">{shortDate(entry.entryDate || entry.createdAt)}</span>

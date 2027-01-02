@@ -17,7 +17,8 @@ const journalSchema = new mongoose.Schema(
     },
     mood: {
       type: String,
-      enum: ["happy", "motivated", "neutral", "stressed", "reflective", "anxious"],
+      trim: true,
+      maxlength: 40,
       default: "reflective",
     },
     tags: {

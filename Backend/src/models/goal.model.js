@@ -24,6 +24,12 @@ const goalSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+    category: {
+      type: String,
+      default: "Other",
+      trim: true,
+      maxlength: 30,
+    },
     priority: {
       type: String,
       enum: ["low", "medium", "high"],
